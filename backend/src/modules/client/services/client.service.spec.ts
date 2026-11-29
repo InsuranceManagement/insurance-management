@@ -178,13 +178,18 @@ describe('ClientService.delete', () => {
 
   it('prefixes each active client email with an identifier before deleting', async () => {
     repository.findById.mockImplementation((id: string) =>
-      Promise.resolve({ id, email: 'same@example.com', isActive: () => true }),
+      Promise.resolve({
+        id,
+        email: 'same@example.com',
+        cpf: id === 'one' ? '12345678909' : null,
+        isActive: () => true,
+      }),
     )
     repository.softDeleteMany.mockResolvedValue(2)
     await service.delete(['one', 'two', 'one'])
     expect(repository.softDeleteMany).toHaveBeenCalledWith([
-      { id: 'one', email: '_one_same@example.com' },
-      { id: 'two', email: '_two_same@example.com' },
+      { id: 'one', email: '_one_same@example.com', cpf: '_one_12345678909' },
+      { id: 'two', email: '_two_same@example.com', cpf: null },
     ])
   })
 

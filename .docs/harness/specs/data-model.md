@@ -37,7 +37,7 @@ Os modelos de notificacao nao possuem `deletedAt`; `NotificationLog` usa `timest
 - Listagens de User, InsuranceCompany, ProductType, Products e Client filtram `deletedAt: null`.
 - Dashboard tambem exclui registros soft-deleted e relacoes com produtos/tipos inativos.
 - Client cria Address aninhado, conecta Product IDs e substitui a associacao com `set` no update.
-- Soft delete batch de clientes marca timestamp e prefixa o e-mail com `_` e o ID para liberar o e-mail original; CPF e CNPJ permanecem sujeitos a unicidade. Outros batches seguem a semantica de cada modulo.
+- Soft delete batch de clientes marca timestamp e prefixa e-mail e CPF (quando presente) com `_` e o ID para liberar os valores originais; CNPJ permanece sujeito a unicidade. Outros batches seguem a semantica de cada modulo.
 - Chart e ChartType usam `deleteMany`; Visit usa `deleteMany` por ID e remove a linha.
 
 ## IDs

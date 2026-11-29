@@ -120,7 +120,11 @@ export class ClientService {
     )
     const deletedClients = clients
       .filter((client): client is Client => client !== null && client.isActive())
-      .map((client) => ({ id: client.id, email: `_${client.id}_${client.email}` }))
+      .map((client) => ({
+        id: client.id,
+        email: `_${client.id}_${client.email}`,
+        cpf: client.cpf ? `_${client.id}_${client.cpf}` : null,
+      }))
     const deletedCount = await this.clientRepository.softDeleteMany(deletedClients)
 
     if (deletedCount === 0) {
