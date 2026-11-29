@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common'
 import { environment } from '@/common/config/environment'
 import { JwtService } from '@nestjs/jwt'
 import { NotificationsMsClient } from './notifications-ms.client'
@@ -73,5 +74,34 @@ describe('NotificationsMsClient cold start', () => {
     await jest.advanceTimersByTimeAsync(1)
     expect(signal?.aborted).toBe(true)
     await rejection
+  })
+})
+
+describe('NotificationsMsClient rate limit diagnostics', () => {
+  const originalEnvironment = { ...environment }
+
+  afterEach(() => {
+    Object.assign(environment, originalEnvironment)
+    jest.restoreAllMocks()
+  })
+
+  it('logs only selected response headers without leaking credentials', async () => {
+    environment.NOTIFICATIONS_API_URL = 'https://notifications.example'
+    environment.JWT_SECRET = ''
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response('private body', {
+        status: 429,
+        headers: { server: 'cloudflare', 'retry-after': '60', 'set-cookie': 'secret-cookie' },
+      }),
+    )
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    const client = new NotificationsMsClient({} as JwtService)
+
+    await expect(client.getTemplates()).rejects.toThrow()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('retry-after=60'))
+    const output = JSON.stringify(warn.mock.calls)
+    expect(output).toContain('server=cloudflare')
+    expect(output).not.toContain('secret-cookie')
+    expect(output).not.toContain('private body')
   })
 })

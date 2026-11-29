@@ -139,7 +139,21 @@ export class NotificationsMsClient {
       clearTimeout(timeout)
 
       if (!response.ok) {
-        this.logger.warn(`Notification service responded with status ${response.status}`)
+        if (response.status === 429) {
+          const diagnosticHeaders = ['server', 'retry-after', 'cf-ray', 'x-render-origin-server']
+            .map((name) => {
+              const value = response.headers.get(name)
+              return value
+                ? `${name}=${value.replace(/[^a-zA-Z0-9., :+_/-]/g, '').slice(0, 120)}`
+                : null
+            })
+            .filter((header): header is string => header !== null)
+          this.logger.warn(
+            `Notification service responded with status 429; redirected=${response.redirected}; ${diagnosticHeaders.join('; ') || 'diagnostic headers absent'}`,
+          )
+        } else {
+          this.logger.warn(`Notification service responded with status ${response.status}`)
+        }
 
         throw new ServiceUnavailableException(
           'Não foi possível obter os dados do serviço de notificações. Tente novamente mais tarde.',
