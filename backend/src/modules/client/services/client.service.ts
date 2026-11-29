@@ -115,7 +115,13 @@ export class ClientService {
   }
 
   async delete(clientIds: string[]): Promise<void> {
-    const deletedCount = await this.clientRepository.softDeleteMany(clientIds)
+    const clients = await Promise.all(
+      [...new Set(clientIds)].map((id) => this.clientRepository.findById(id)),
+    )
+    const deletedClients = clients
+      .filter((client): client is Client => client !== null && client.isActive())
+      .map((client) => ({ id: client.id, email: `_${client.id}_${client.email}` }))
+    const deletedCount = await this.clientRepository.softDeleteMany(deletedClients)
 
     if (deletedCount === 0) {
       throw new NotFoundException('Cliente não encontrado')

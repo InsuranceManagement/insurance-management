@@ -204,22 +204,20 @@ export class ClientRepository {
     })
   }
 
-  async softDeleteMany(clientIds: string[]): Promise<number> {
-    if (clientIds.length === 0) return 0
+  async softDeleteMany(clients: { id: string; email: string }[]): Promise<number> {
+    if (clients.length === 0) return 0
 
-    const { count } = await this.prismaService.client.updateMany({
-      where: {
-        id: {
-          in: clientIds,
-        },
-        deletedAt: null,
-      },
-      data: {
-        deletedAt: new Date(),
-      },
-    })
+    const deletedAt = new Date()
+    const results = await this.prismaService.$transaction(
+      clients.map(({ id, email }) =>
+        this.prismaService.client.updateMany({
+          where: { id, deletedAt: null },
+          data: { deletedAt, email },
+        }),
+      ),
+    )
 
-    return count
+    return results.reduce((total, result) => total + result.count, 0)
   }
 
   async list(): Promise<Client[]> {

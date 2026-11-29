@@ -166,3 +166,31 @@ describe('ClientService.sendEmail', () => {
     ).rejects.toThrow(ServiceUnavailableException)
   })
 })
+
+describe('ClientService.delete', () => {
+  const repository = { findById: jest.fn(), softDeleteMany: jest.fn() }
+  const service = new ClientService(
+    repository as unknown as ClientRepository,
+    {} as NotificationsClient,
+  )
+
+  beforeEach(() => jest.resetAllMocks())
+
+  it('prefixes each active client email with an identifier before deleting', async () => {
+    repository.findById.mockImplementation((id: string) =>
+      Promise.resolve({ id, email: 'same@example.com', isActive: () => true }),
+    )
+    repository.softDeleteMany.mockResolvedValue(2)
+    await service.delete(['one', 'two', 'one'])
+    expect(repository.softDeleteMany).toHaveBeenCalledWith([
+      { id: 'one', email: '_one_same@example.com' },
+      { id: 'two', email: '_two_same@example.com' },
+    ])
+  })
+
+  it('reports when no active clients were deleted', async () => {
+    repository.findById.mockResolvedValue(null)
+    repository.softDeleteMany.mockResolvedValue(0)
+    await expect(service.delete(['missing'])).rejects.toBeInstanceOf(NotFoundException)
+  })
+})
