@@ -14,7 +14,7 @@
 - Agenda de visitas por cliente, com filtros de intervalo.
 - Dashboard de KPIs, distribuicoes e evolucao da carteira.
 - Configuracao de charts/chart types que determina quais widgets o frontend carrega.
-- Proxy autenticado para logs e templates de um servico externo de notificacoes.
+- Templates e logs locais, com envio de e-mail pela fila RabbitMQ e Resend.
 
 Evidencias: `backend/src/modules`, `frontend/src/features`, `frontend/src/app/(protected)` e `backend/prisma/schema.prisma`.
 
@@ -28,7 +28,7 @@ Evidencias: `backend/src/modules`, `frontend/src/features`, `frontend/src/app/(p
 
 | Aplicativo | Variaveis |
 | --- | --- |
-| Backend | `ALLOWED_ORIGINS`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN_SECONDS`, `RESET_PASSWORD_URL`, `RESET_PASSWORD_TOKEN_TTL_MINUTES`, `NOTIFICATIONS_API_URL` |
+| Backend | `ALLOWED_ORIGINS`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN_SECONDS`, `RESET_PASSWORD_URL`, `RESET_PASSWORD_TOKEN_TTL_MINUTES`, `MESSAGE_BROKER_URL`, `RESEND_API_KEY`, `RESEND_FROM` |
 | Frontend | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_BASE_PATH` |
 
 O backend inclui `backend/.env.example`. Defaults relevantes: porta 8080, JWT 3600 segundos e token de reset 30 minutos.

@@ -17,8 +17,10 @@ Fonte autoritativa: `backend/prisma/schema.prisma`. Banco: PostgreSQL; Prisma Cl
 | `ChartType` | ID string; name unique; description; size | 1:N Chart | Fisica |
 | `Chart` | ID string; name unique; apiRoute; order; unit?; chartTypeId | N:1 ChartType | Fisica |
 | `Visit` | UUID; name; description; clientId; date | N:1 Client | Campo `deletedAt`, mas rota apaga fisicamente |
+| `NotificationTemplate` | UUID; name; subject; body; variableSchema; isActive; notificationTypeId | ID referenciado por regras | Sem exclusao |
+| `NotificationLog` | UUID; recipient; body; timestamp; tipo; status; erro opcional | Sem relacoes Prisma | Sem exclusao |
 
-Todos possuem `createdAt` e `updatedAt`; todos exceto Chart e ChartType possuem `deletedAt`.
+Os modelos de notificacao nao possuem `deletedAt`; `NotificationLog` usa `timestamp`.
 
 ## Relacoes e integridade
 

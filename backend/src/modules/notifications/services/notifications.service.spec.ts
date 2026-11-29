@@ -1,10 +1,10 @@
 import { CreateTemplateDto } from '@/modules/notifications/dto/create-template.dto'
-import { NotificationsMsClient } from '@/modules/notifications/notifications-ms.client'
+import { NotificationsClient } from '@/modules/notifications/notifications.client'
 import { NotificationsService } from './notifications.service'
 
 describe('NotificationsService.createTemplate', () => {
   const client = { createTemplate: jest.fn() }
-  const service = new NotificationsService(client as unknown as NotificationsMsClient)
+  const service = new NotificationsService(client as unknown as NotificationsClient)
   const input: CreateTemplateDto = {
     name: 'Example',
     description: null,

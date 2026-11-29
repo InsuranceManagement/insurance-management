@@ -1,5 +1,5 @@
 import { DeleteManyDto } from '@/common/dto/delete-many.dto'
-import { NotificationsMsClient } from '@/modules/notifications/notifications-ms.client'
+import { NotificationsClient } from '@/modules/notifications/notifications.client'
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
@@ -32,7 +32,7 @@ export class NotificationRuleService {
 
   constructor(
     private readonly repository: NotificationRuleRepository,
-    private readonly notificationsMsClient: NotificationsMsClient,
+    private readonly notificationsClient: NotificationsClient,
     private readonly processor: NotificationRuleProcessor,
   ) {}
 
@@ -103,7 +103,7 @@ export class NotificationRuleService {
     if (!this.processor.matches(rule.condition, client, calendarDate)) return
 
     try {
-      await this.notificationsMsClient.sendTemplateEmail({
+      await this.notificationsClient.sendTemplateEmail({
         recipientEmail: client.email,
         templateId: rule.templateId,
         templateVariables: {

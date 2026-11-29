@@ -40,14 +40,17 @@ The public registration endpoint is disabled. To provision the first account, se
 and stores only the bcrypt hash. Remove the `BOOTSTRAP_USER_*` values from the process
 environment after it completes. Do not put credentials in source files or shell history.
 
-## Email notifications
+## Notificações por e-mail
 
-Configure `NOTIFICATIONS_API_URL`, `RESEND_API_KEY` and `RESEND_FROM` in the backend
-environment. `RESEND_FROM` uses the format `Name <email@verified-domain.com>` and is
-the administrative sender for password recovery. Keep `RESEND_API_KEY` in a secrets
-manager; the sender address must be accepted by the configured Resend account.
-Set `LEAD_NOTIFICATION_EMAIL` to the recipient that should receive alerts after a lead
-is created. If delivery fails, the lead remains saved and the failure is logged.
+Templates e histórico ficam no banco do insurance-management; o envio usa RabbitMQ e Resend diretamente, sem o microsserviço HTTP. Configure no ambiente do backend `MESSAGE_BROKER_URL`, `RESEND_API_KEY`, `RESEND_FROM` e, para avisos de lead, `LEAD_NOTIFICATION_EMAIL`. `RESEND_API_URL` é opcional e por padrão aponta para a API oficial. Use variáveis protegidas para credenciais. Não é necessário configurar `NOTIFICATIONS_API_URL`.
+
+A fila `insurance_notifications_v1` é distinta da fila antiga `notification_queue`. O consumidor é iniciado junto com a API, reconecta ao broker e faz até três novas tentativas com intervalo de 30 segundos. Falhas finais vão para `insurance_notifications_v1_dlq`; mensagens de recuperação de senha são descartadas ao expirar e não são mantidas na DLQ. Os logs de recuperação não contêm o token. As mensagens da fila podem conter dados pessoais e links temporários; use acesso restrito ao RabbitMQ, TLS e políticas de retenção adequadas. Uma chave de idempotência do Resend reduz duplicações nas tentativas (a janela do provedor é limitada).
+
+**Disponibilidade:** com o processo da API parado ou adormecido, o consumidor também fica parado; a fila durável guarda mensagens para quando ele voltar. Regras agendadas também só executam enquanto a API estiver ativa. Para processamento contínuo, é necessário manter a API ativa ou executar um worker independente com as mesmas dependências. A fila é publicada após a criação do log; não há transação distribuída entre Postgres e RabbitMQ.
+
+### Implantação
+
+Aplique a migração do Prisma antes de publicar o backend e configure o RabbitMQ e o Resend. Os templates e logs começam vazios; recrie os templates e atualize as regras existentes que referenciem IDs antigos. A fila antiga não é transferida automaticamente.
 
 ## Compile and run the project
 

@@ -2,7 +2,7 @@ import { Lead } from '@/modules/lead/entities/lead'
 import { LeadRepository } from '@/modules/lead/lead.repository'
 import { LeadService } from '@/modules/lead/services/lead.service'
 import { environment } from '@/common/config/environment'
-import { NotificationsMsClient } from '@/modules/notifications/notifications-ms.client'
+import { NotificationsClient } from '@/modules/notifications/notifications.client'
 import { NotFoundException } from '@nestjs/common'
 
 describe('LeadService', () => {
@@ -14,7 +14,7 @@ describe('LeadService', () => {
   const notifications = { sendEmail: jest.fn() }
   const service = new LeadService(
     repository as unknown as LeadRepository,
-    notifications as unknown as NotificationsMsClient,
+    notifications as unknown as NotificationsClient,
   )
   const originalRecipient = environment.LEAD_NOTIFICATION_EMAIL
 

@@ -2,21 +2,21 @@ import { ClientRepository } from '@/modules/client/client.repository'
 import { ClientAddress } from '@/modules/client/entities/client-address'
 import { Client } from '@/modules/client/entities/client'
 import { ClientService } from '@/modules/client/services/client.service'
-import { NotificationsMsClient } from '@/modules/notifications/notifications-ms.client'
+import { NotificationsClient } from '@/modules/notifications/notifications.client'
 import { BadRequestException, NotFoundException, ServiceUnavailableException } from '@nestjs/common'
 
 describe('ClientService.sendEmail', () => {
   const clientRepository = {
     findById: jest.fn(),
   }
-  const notificationsMsClient = {
+  const notificationsClient = {
     sendEmail: jest.fn(),
     sendTemplateEmail: jest.fn(),
   }
 
   const service = new ClientService(
     clientRepository as unknown as ClientRepository,
-    notificationsMsClient as unknown as NotificationsMsClient,
+    notificationsClient as unknown as NotificationsClient,
   )
 
   const birthDate = new Date('1990-05-15T00:00:00.000Z')
@@ -51,8 +51,8 @@ describe('ClientService.sendEmail', () => {
   beforeEach(() => {
     jest.resetAllMocks()
     clientRepository.findById.mockResolvedValue(activeClient)
-    notificationsMsClient.sendEmail.mockResolvedValue(undefined)
-    notificationsMsClient.sendTemplateEmail.mockResolvedValue(undefined)
+    notificationsClient.sendEmail.mockResolvedValue(undefined)
+    notificationsClient.sendTemplateEmail.mockResolvedValue(undefined)
   })
 
   it('sends a custom email with escaped HTML paragraphs', async () => {
@@ -62,13 +62,13 @@ describe('ClientService.sendEmail', () => {
     })
 
     expect(clientRepository.findById).toHaveBeenCalledWith('client-1')
-    expect(notificationsMsClient.sendEmail).toHaveBeenCalledWith({
+    expect(notificationsClient.sendEmail).toHaveBeenCalledWith({
       recipientEmail: 'maria@example.com',
       subject: 'Atualização de apólice',
       emailBody:
         '<p>Olá &lt;script&gt; &amp; &quot;teste&quot;<br>segunda linha</p><p>Segundo parágrafo</p>',
     })
-    expect(notificationsMsClient.sendTemplateEmail).not.toHaveBeenCalled()
+    expect(notificationsClient.sendTemplateEmail).not.toHaveBeenCalled()
   })
 
   it('sends a template email with client template variables', async () => {
@@ -76,7 +76,7 @@ describe('ClientService.sendEmail', () => {
       templateId: 'tpl-123',
     })
 
-    expect(notificationsMsClient.sendTemplateEmail).toHaveBeenCalledWith({
+    expect(notificationsClient.sendTemplateEmail).toHaveBeenCalledWith({
       recipientEmail: 'maria@example.com',
       templateId: 'tpl-123',
       templateVariables: {
@@ -88,7 +88,7 @@ describe('ClientService.sendEmail', () => {
         'context.today': expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       },
     })
-    expect(notificationsMsClient.sendEmail).not.toHaveBeenCalled()
+    expect(notificationsClient.sendEmail).not.toHaveBeenCalled()
   })
 
   it('throws NotFoundException when client does not exist or is inactive', async () => {
@@ -117,8 +117,8 @@ describe('ClientService.sendEmail', () => {
       service.sendEmail('client-2', { subject: 'Oi', message: 'Tudo bem?' }),
     ).rejects.toThrow(NotFoundException)
 
-    expect(notificationsMsClient.sendEmail).not.toHaveBeenCalled()
-    expect(notificationsMsClient.sendTemplateEmail).not.toHaveBeenCalled()
+    expect(notificationsClient.sendEmail).not.toHaveBeenCalled()
+    expect(notificationsClient.sendTemplateEmail).not.toHaveBeenCalled()
   })
 
   it('throws BadRequestException when client has no email', async () => {
@@ -156,8 +156,8 @@ describe('ClientService.sendEmail', () => {
     await expect(service.sendEmail('client-1', {})).rejects.toThrow(BadRequestException)
   })
 
-  it('propagates errors from NotificationsMsClient', async () => {
-    notificationsMsClient.sendEmail.mockRejectedValue(
+  it('propagates errors from NotificationsClient', async () => {
+    notificationsClient.sendEmail.mockRejectedValue(
       new ServiceUnavailableException('Serviço indisponível'),
     )
 

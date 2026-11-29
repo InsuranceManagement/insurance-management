@@ -60,7 +60,7 @@ Criacao exige `name`, `email`, `phoneNumber`, `birthDate`, `address`; aceita `cp
 
 **Detectado:** `POST /leads` cria lead com nome e telefone. `GET /leads` lista leads ativos e `DELETE /leads` faz soft delete em lote. `POST /leads/:id/convert` exige JWT e os campos restantes de cliente (`email`, `birthDate`, `address`, `cpf?`, `cnpj?`, `productIds?`). Nome e telefone sao copiados do lead no servidor. A conversao cria o cliente e marca o lead como excluido na mesma transacao; lead inexistente ou inativo retorna 404. Evidencias: `backend/src/modules/lead/lead.controller.ts`, `backend/src/modules/client/services/client.service.ts`, `backend/src/modules/client/client.repository.ts`.
 
-**Detectado:** apos salvar um lead, a API tenta enviar um aviso com nome e telefone ao endereco em `LEAD_NOTIFICATION_EMAIL`, usando o servico de notificacoes e as configuracoes `RESEND_API_KEY` e `RESEND_FROM`. A falha no envio nao desfaz o cadastro e e registrada no log; sem destinatario configurado, o envio nao e tentado. Evidencias: `backend/src/modules/lead/services/lead.service.ts`, `backend/src/modules/notifications/notifications-ms.client.ts`.
+**Detectado:** apos salvar um lead, a API tenta enviar um aviso com nome e telefone ao endereco em `LEAD_NOTIFICATION_EMAIL`, usando a fila interna e as configuracoes `RESEND_API_KEY` e `RESEND_FROM`. A falha no envio nao desfaz o cadastro e e registrada no log; sem destinatario configurado, o envio nao e tentado. Evidencias: `backend/src/modules/lead/services/lead.service.ts`, `backend/src/modules/notifications/notifications.client.ts`.
 
 ### Visitas
 
@@ -96,11 +96,12 @@ O periodo restringe clientes nas cinco agregacoes de clientes, produtos no KPI d
 
 | Metodo | Path                           | Contrato                  |
 | ------ | ------------------------------ | ------------------------- |
-| GET    | `/notifications/logs`          | Logs do servico externo   |
-| POST   | `/notifications/templates`     | Cria template externo     |
-| PUT    | `/notifications/templates/:id` | Atualiza template externo |
+| GET    | `/notifications/logs`          | Logs locais               |
+| GET    | `/notifications/templates`     | Lista templates locais    |
+| POST   | `/notifications/templates`     | Cria template local       |
+| PUT    | `/notifications/templates/:id` | Atualiza template local   |
 
-O POST aceita `name`, `description` anulavel, `subject`, `body`, e opcionais `variableSchema`, `isActive`, `notificationTypeId`. O PUT exige as sete chaves; cada uma pode ser nula por exigencia do servico externo.
+O POST aceita `name`, `description` anulavel, `subject`, `body`, e opcionais `variableSchema`, `isActive`, `notificationTypeId`. O PUT exige as sete chaves; valores nulos de name, subject, body, isActive e notificationTypeId mantem o valor existente.
 
 ## Tipos e regras compartilhadas
 

@@ -10,7 +10,7 @@
   - Entity: representacao de dominio e mapeamento de registros.
 - Use `inputs/` para contratos internos desacoplados dos decorators HTTP e `dto/` para entrada/saida documentada.
 - Dependencias entre modulos devem passar por providers exportados. Exemplo detectado: `ChartService` consulta `ChartTypeService`.
-- Integracoes HTTP externas devem ficar atras de um client/service dedicado, como `NotificationsMsClient`; aplique timeout, traducao de erros e autenticacao no adaptador.
+- Integracoes HTTP externas devem ficar atras de um client/service dedicado; aplique timeout, traducao de erros e autenticacao no adaptador.
 - Mudancas persistentes exigem schema + migracao + regeneracao do Prisma. Nao altere `backend/generated/prisma` manualmente.
 
 ## Frontend

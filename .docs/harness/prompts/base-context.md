@@ -17,7 +17,7 @@
 - Frontend separa paginas em `src/app`, fluxos em `src/features` e infraestrutura compartilhada em `src/shared`.
 - O frontend centraliza rotas em `src/shared/constants/routes.ts`, usa Axios e React Query; o JWT de acesso fica em cookie HttpOnly e o contexto mantem os dados publicos do usuario.
 - Dashboard busca configuracoes de `GET /charts` e usa o `apiRoute` persistido para carregar KPIs/series.
-- Notificacoes sao obtidas por um servico HTTP externo configurado por `NOTIFICATIONS_API_URL`; nao ha tabelas locais de notificacao no schema Prisma.
+- Notificacoes usam templates e logs no PostgreSQL local e RabbitMQ para envio de e-mail por Resend. Evidencias: `backend/prisma/schema.prisma`, `backend/src/modules/notifications/notifications.queue.ts`.
 
 ## Restricoes criticas
 

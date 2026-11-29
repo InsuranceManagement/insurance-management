@@ -7,7 +7,7 @@ import { UpdateClientDto } from '@/modules/client/dto/update-client.dto'
 import { SendClientEmailInput } from '@/modules/client/inputs/send-client-email.input'
 import type { ConvertLeadDto } from '@/modules/lead/dto/convert-lead.dto'
 import { Client } from '@/modules/client/entities/client'
-import { NotificationsMsClient } from '@/modules/notifications/notifications-ms.client'
+import { NotificationsClient } from '@/modules/notifications/notifications.client'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import dayjs from 'dayjs'
 import timezone from 'dayjs/plugin/timezone'
@@ -22,7 +22,7 @@ dayjs.extend(timezone)
 export class ClientService {
   constructor(
     private readonly clientRepository: ClientRepository,
-    private readonly notificationsMsClient: NotificationsMsClient,
+    private readonly notificationsClient: NotificationsClient,
   ) {}
 
   async create(input: CreateClientDto): Promise<ClientResponseDto> {
@@ -144,7 +144,7 @@ export class ClientService {
     }
 
     if (templateId) {
-      await this.notificationsMsClient.sendTemplateEmail({
+      await this.notificationsClient.sendTemplateEmail({
         recipientEmail: client.email,
         templateId,
         templateVariables: {
@@ -163,7 +163,7 @@ export class ClientService {
       throw new BadRequestException('Informe o assunto e a mensagem do e-mail.')
     }
 
-    await this.notificationsMsClient.sendEmail({
+    await this.notificationsClient.sendEmail({
       recipientEmail: client.email,
       subject,
       emailBody: this.formatEmailBody(message),

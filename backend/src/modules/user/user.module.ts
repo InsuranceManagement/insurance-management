@@ -1,3 +1,4 @@
+import { NotificationsModule } from '@/modules/notifications/notifications.module'
 import { environment } from '@/common/config/environment'
 import { Module } from '@nestjs/common'
 import { JwtModule } from '@nestjs/jwt'
@@ -13,6 +14,7 @@ import { AuthModule } from '@/common/auth/auth.module'
 @Module({
   imports: [
     PrismaModule,
+    NotificationsModule,
     SessionModule,
     AuthModule,
     JwtModule.register({

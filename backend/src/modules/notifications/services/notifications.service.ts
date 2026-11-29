@@ -5,25 +5,25 @@ import { UpdateTemplateDto } from '@/modules/notifications/dto/update-template.d
 import { NotificationLog } from '@/modules/notifications/entities/notification-log'
 import { Template } from '@/modules/notifications/entities/template'
 import { NOTIFICATION_EMAIL_TYPE } from '@/modules/notifications/notification-email.contract'
-import { NotificationsMsClient } from '@/modules/notifications/notifications-ms.client'
+import { NotificationsClient } from '@/modules/notifications/notifications.client'
 import { Injectable } from '@nestjs/common'
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly notificationsMsClient: NotificationsMsClient) {}
+  constructor(private readonly notificationsClient: NotificationsClient) {}
 
   async getLogs(): Promise<NotificationLogResponseDto[]> {
-    const logs = await this.notificationsMsClient.getNotificationLogs()
+    const logs = await this.notificationsClient.getNotificationLogs()
     return logs.map((log) => this.toLogResponse(log))
   }
 
   async getTemplates(): Promise<TemplateResponseDto[]> {
-    const templates = await this.notificationsMsClient.getTemplates()
+    const templates = await this.notificationsClient.getTemplates()
     return templates.map((template) => this.toTemplateResponse(template))
   }
 
   async createTemplate(input: CreateTemplateDto): Promise<TemplateResponseDto> {
-    const template = await this.notificationsMsClient.createTemplate({
+    const template = await this.notificationsClient.createTemplate({
       ...input,
       notificationTypeId: input.notificationTypeId ?? NOTIFICATION_EMAIL_TYPE,
     })
@@ -31,7 +31,7 @@ export class NotificationsService {
   }
 
   async updateTemplate(templateId: string, input: UpdateTemplateDto): Promise<TemplateResponseDto> {
-    const template = await this.notificationsMsClient.updateTemplate(templateId, input)
+    const template = await this.notificationsClient.updateTemplate(templateId, input)
     return this.toTemplateResponse(template)
   }
 

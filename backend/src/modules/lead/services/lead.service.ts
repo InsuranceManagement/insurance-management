@@ -3,7 +3,7 @@ import { LeadResponseDto } from '@/modules/lead/dto/lead-response.dto'
 import { Lead } from '@/modules/lead/entities/lead'
 import { LeadRepository } from '@/modules/lead/lead.repository'
 import { environment } from '@/common/config/environment'
-import { NotificationsMsClient } from '@/modules/notifications/notifications-ms.client'
+import { NotificationsClient } from '@/modules/notifications/notifications.client'
 import { Injectable, Logger, NotFoundException } from '@nestjs/common'
 
 @Injectable()
@@ -12,7 +12,7 @@ export class LeadService {
 
   constructor(
     private readonly leadRepository: LeadRepository,
-    private readonly notificationsMsClient: NotificationsMsClient,
+    private readonly notificationsClient: NotificationsClient,
   ) {}
 
   async create(input: CreateLeadDto): Promise<LeadResponseDto> {
@@ -31,7 +31,7 @@ export class LeadService {
     }
 
     try {
-      await this.notificationsMsClient.sendEmail({
+      await this.notificationsClient.sendEmail({
         recipientEmail,
         subject: 'Novo contato recebido',
         emailBody: `<p>Uma pessoa entrou em contato.</p><p>Nome: ${this.escapeHtml(lead.name)}<br>Telefone: ${this.escapeHtml(lead.phoneNumber)}</p>`,

@@ -1,4 +1,4 @@
-import { NotificationsMsClient } from '@/modules/notifications/notifications-ms.client'
+import { NotificationsClient } from '@/modules/notifications/notifications.client'
 import { NotificationRule } from './entities/notification-rule'
 import {
   NotificationRuleRepository,
@@ -62,7 +62,7 @@ describe('NotificationRuleService', () => {
   const notificationsClient = { sendTemplateEmail: jest.fn() }
   const service = new NotificationRuleService(
     repository as unknown as NotificationRuleRepository,
-    notificationsClient as unknown as NotificationsMsClient,
+    notificationsClient as unknown as NotificationsClient,
     new NotificationRuleProcessor(),
   )
 

@@ -39,7 +39,7 @@
 
 - Qual e o modelo de autorizacao pretendido? Hoje qualquer JWT valido alcanca todas as rotas protegidas; nao ha papeis ou ownership detectados.
 - A exclusao fisica de visits, charts e chart types e intencional, apesar de outros cadastros usarem soft delete?
-- Qual e o contrato operacional/SLA do servico externo de notificacoes?
+- Qual e o SLA esperado para a fila e o processamento de notificacoes?
 - Qual nivel de cobertura e quais fluxos frontend devem receber testes automatizados?
 
 O inventario autoritativo deste harness esta em `.docs/harness/manifest.json`.

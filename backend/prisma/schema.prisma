@@ -159,3 +159,29 @@ model Lead {
   deletedAt   DateTime?
 }
 
+
+model NotificationTemplate {
+  id                 String   @id @default(uuid())
+  name               String
+  description        String?
+  subject            String
+  body               String
+  variableSchema     Json?
+  isActive           Boolean  @default(true)
+  notificationTypeId String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime?
+}
+
+model NotificationLog {
+  id                   String   @id @default(uuid())
+  recipient            String
+  sentBy               String
+  body                 String
+  errorMessage         String?
+  timestamp            DateTime @default(now())
+  notificationStatusId String
+  notificationTypeId   String
+
+  @@index([timestamp])
+}

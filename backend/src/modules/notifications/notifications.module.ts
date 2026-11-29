@@ -1,21 +1,20 @@
-import { environment } from '@/common/config/environment'
 import { Module } from '@nestjs/common'
-import { JwtModule } from '@nestjs/jwt'
-import { NotificationsMsClient } from './notifications-ms.client'
+import { PrismaModule } from '@/modules/database/prisma.module'
+import { NotificationsClient } from './notifications.client'
+import { NotificationsRepository } from './notifications.repository'
+import { NotificationsQueue } from './notifications.queue'
 import { NotificationsController } from './notifications.controller'
 import { NotificationsService } from './services/notifications.service'
 
 @Module({
-  imports: [
-    JwtModule.register({
-      secret: environment.JWT_SECRET,
-      signOptions: {
-        expiresIn: environment.JWT_EXPIRES_IN_SECONDS,
-      },
-    }),
-  ],
+  imports: [PrismaModule],
   controllers: [NotificationsController],
-  providers: [NotificationsService, NotificationsMsClient],
-  exports: [NotificationsMsClient],
+  providers: [
+    NotificationsService,
+    NotificationsClient,
+    NotificationsRepository,
+    NotificationsQueue,
+  ],
+  exports: [NotificationsClient],
 })
 export class NotificationsModule {}

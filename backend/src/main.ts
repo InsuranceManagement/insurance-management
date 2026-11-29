@@ -13,6 +13,7 @@ import { createValidationException } from './common/validation/validation-except
 async function bootstrap() {
   const app = await NestFactory.create(AppModule)
   const logger = new Logger('Bootstrap')
+  app.enableShutdownHooks()
 
   app.use(helmet())
   app.use(cookieParser())

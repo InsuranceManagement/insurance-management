@@ -11,7 +11,7 @@
 - **Visit:** compromisso datado, nomeado e descrito, pertencente a um cliente.
 - **ChartType:** tipo visual e preset de tamanho (`1x1`, `2x1`, `4x4`, `8x4`).
 - **Chart:** configuracao ordenada de widget, com tipo, rota de dados e unidade opcional.
-- **Notification log/template:** representacoes adaptadas de um servico externo, nao agregados Prisma locais.
+- **Notification log/template:** persistidos localmente; a fila RabbitMQ entrega e-mails via Resend. Evidencias: `backend/prisma/schema.prisma`, `backend/src/modules/notifications`.
 
 ## Relacoes
 
