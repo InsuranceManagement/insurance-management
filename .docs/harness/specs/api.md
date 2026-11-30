@@ -92,7 +92,7 @@ O periodo restringe clientes nas cinco agregacoes de clientes, produtos no KPI d
 
 ### Notificacoes
 
-**Detectado:** `NotificationRuleModule` e importado pelo `AppModule`, registrando as rotas protegidas `GET/POST/DELETE /notification-rules`, `GET/PATCH /notification-rules/:id` e `POST /notification-rules/:id/preview`. O modulo tambem registra o agendador diario de regras as 09:00 em `America/Sao_Paulo`. Evidencias: `backend/src/app.module.ts`, `backend/src/modules/notification-rule/notification-rule.controller.ts`, `backend/src/modules/notification-rule/notification-rule.scheduler.ts`.
+**Detectado:** `NotificationRuleModule` e importado pelo `AppModule`, registrando as rotas protegidas `GET/POST/DELETE /notification-rules`, `GET/PATCH /notification-rules/:id` e `POST /notification-rules/:id/preview`. O modulo verifica as regras na inicialização e a cada minuto, com controle diário no banco usando o fuso `America/Sao_Paulo`. Evidencias: `backend/src/app.module.ts`, `backend/src/modules/notification-rule/notification-rule.controller.ts`, `backend/src/modules/notification-rule/notification-rule.scheduler.ts`.
 
 | Metodo | Path                           | Contrato                  |
 | ------ | ------------------------------ | ------------------------- |

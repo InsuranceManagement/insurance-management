@@ -5,7 +5,12 @@ import { NotificationsRepository } from './notifications.repository'
 
 describe('NotificationsClient', () => {
   const originalEnvironment = { ...environment }
-  const repository = { createLog: jest.fn(), updateLog: jest.fn(), findTemplate: jest.fn() }
+  const repository = {
+    createLog: jest.fn(),
+    updateLog: jest.fn(),
+    findTemplate: jest.fn(),
+    prepareRuleLog: jest.fn(),
+  }
   const queue = { publish: jest.fn() }
   const client = new NotificationsClient(
     repository as unknown as NotificationsRepository,
@@ -58,6 +63,18 @@ describe('NotificationsClient', () => {
     expect(queue.publish).toHaveBeenCalledWith(
       expect.objectContaining({ expiresAt: expiresAt.toISOString() }),
     )
+  })
+
+  it('does not publish again when a daily notification was already sent', async () => {
+    repository.prepareRuleLog.mockResolvedValue({ id: 'stable-id', notificationStatusId: 'Sent' })
+    await client.sendEmail({
+      recipientEmail: 'client@example.com',
+      subject: 'Olá',
+      emailBody: 'Texto',
+      ruleLogId: 'stable-id',
+    })
+    expect(repository.prepareRuleLog).toHaveBeenCalledWith('stable-id', expect.any(Object))
+    expect(queue.publish).not.toHaveBeenCalled()
   })
 
   it('marks the log failed if publishing fails', async () => {

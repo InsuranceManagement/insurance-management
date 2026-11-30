@@ -51,6 +51,19 @@ export class NotificationsRepository {
     })
   }
 
+  async prepareRuleLog(id: string, input: { recipient: string; sentBy: string; body: string }) {
+    await this.prisma.notificationLog.upsert({
+      where: { id },
+      create: { id, ...input, notificationStatusId: 'Pending', notificationTypeId: 'ResendEmail' },
+      update: {},
+    })
+    await this.prisma.notificationLog.updateMany({
+      where: { id, notificationStatusId: 'Failed' },
+      data: { notificationStatusId: 'Pending', errorMessage: null },
+    })
+    return this.prisma.notificationLog.findUniqueOrThrow({ where: { id } })
+  }
+
   findLog(id: string) {
     return this.prisma.notificationLog.findUnique({ where: { id } })
   }

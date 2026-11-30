@@ -1,6 +1,7 @@
 import { DeleteManyDto } from '@/common/dto/delete-many.dto'
 import { NotificationsClient } from '@/modules/notifications/notifications.client'
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { createHash } from 'crypto'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 import utc from 'dayjs/plugin/utc'
@@ -82,28 +83,48 @@ export class NotificationRuleService {
   }
 
   async executeDailyRules(now = new Date()): Promise<void> {
-    const [rules, clients] = await Promise.all([
+    const calendarDate = this.processor.getCalendarDate(now)
+    const [rules, clients, delivered] = await Promise.all([
       this.repository.listActive(),
       this.repository.listClients(),
+      this.repository.listDelivered(calendarDate.fullDate),
     ])
-    const calendarDate = this.processor.getCalendarDate(now)
+    const deliveredKeys = new Set(
+      delivered.map((item) => JSON.stringify([item.ruleId, item.clientId])),
+    )
+    const matches = rules.flatMap((rule) =>
+      clients
+        .filter(
+          (client) =>
+            this.processor.matches(rule.condition, client, calendarDate) &&
+            !deliveredKeys.has(JSON.stringify([rule.id, client.id])),
+        )
+        .map((client) => ({ rule, client })),
+    )
 
-    for (const rule of rules) {
-      for (const client of clients) {
-        await this.processClient(rule, client, calendarDate)
-      }
+    let failures = 0
+    for (let index = 0; index < matches.length; index += 10) {
+      const results = await Promise.all(
+        matches
+          .slice(index, index + 10)
+          .map(({ rule, client }) => this.processClient(rule, client, calendarDate)),
+      )
+      failures += results.filter((result) => !result).length
     }
+    if (failures > 0) throw new Error(`Falha ao enfileirar ${failures} notificações`)
   }
 
   private async processClient(
     rule: NotificationRule,
     client: NotificationRuleClient,
     calendarDate: NotificationRuleCalendarDate,
-  ): Promise<void> {
-    if (!this.processor.matches(rule.condition, client, calendarDate)) return
-
+  ): Promise<boolean> {
+    const ruleLogId = createHash('sha256')
+      .update(JSON.stringify([calendarDate.fullDate, rule.id, client.id]))
+      .digest('hex')
     try {
       await this.notificationsClient.sendTemplateEmail({
+        ruleLogId,
         recipientEmail: client.email,
         templateId: rule.templateId,
         templateVariables: {
@@ -115,10 +136,11 @@ export class NotificationRuleService {
           'context.today': calendarDate.fullDate,
         },
       })
-    } catch (error) {
-      this.logger.error(
-        `Falha ao enviar a regra ${rule.id} para o cliente ${client.id}: ${String(error)}`,
-      )
+      await this.repository.markDelivered(calendarDate.fullDate, rule.id, client.id)
+      return true
+    } catch {
+      this.logger.error(`Falha ao enfileirar a regra ${rule.id} para o cliente ${client.id}`)
+      return false
     }
   }
 

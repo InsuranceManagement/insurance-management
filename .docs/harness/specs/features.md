@@ -17,7 +17,7 @@
 
 ## Regras de notificacao agendadas
 
-**Detectado:** `NotificationRuleScheduler` chama `executeDailyRules()` todos os dias as 09:00 no fuso `America/Sao_Paulo` (`backend/src/modules/notification-rule/notification-rule.scheduler.ts`). O modulo registra o scheduler no `NotificationRuleModule`; o processamento roda dentro do processo NestJS.
+**Detectado:** `NotificationRuleScheduler` verifica a data na inicialização e a cada minuto no fuso `America/Sao_Paulo`. Um registro no banco coordena as instâncias e registra a conclusão diária; cada par regra/cliente enfileirado possui registro de progresso. O processamento roda dentro do processo NestJS. Evidências: `backend/src/modules/notification-rule/notification-rule.scheduler.ts`, `backend/prisma/schema.prisma`.
 
 **Detectado:** em cada execucao, o servico carrega regras ativas em ordem de criacao e clientes ativos (`deletedAt: null`). Para cada par regra/cliente, avalia as condicoes e envia uma mensagem usando o `templateId` da regra somente quando todas as condicoes combinadas forem satisfeitas. As regras nao guardam destinatarios: cada execucao reavalia os clientes atuais.
 
@@ -27,7 +27,7 @@
 
 **Detectado:** a pre-visualizacao `POST /notification-rules/:id/preview` aplica a mesma avaliacao e retorna o total e ate 20 clientes correspondentes; ela nao envia mensagens. O teste esta disponivel na tela de regras.
 
-**Inferencia:** nao ha lock distribuido nem registro local de execucao/idempotencia no scheduler. Se varias replicas do backend estiverem rodando, cada replica pode executar o job e tentar enviar as mesmas mensagens. Tambem, como as regras sao reavaliadas diariamente sem registro de envio, uma condicao que continuar verdadeira pode enviar novamente a cada dia.
+**Detectado:** uma reserva renovável coordena instâncias; falhas são tentadas novamente, preservando progresso por cliente e regra. A idempotência de envio depende também da fila e da janela de idempotência do Resend; não há transação distribuída entre banco e RabbitMQ. Condições que continuem verdadeiras podem gerar nova mensagem no dia seguinte.
 
 Evidencias principais: `backend/src/modules/notification-rule/notification-rule.scheduler.ts`, `backend/src/modules/notification-rule/notification-rule.service.ts`, `backend/src/modules/notification-rule/notification-rule.processor.ts`, `backend/src/modules/notification-rule/notification-rule.repository.ts`, `backend/src/modules/notifications/notifications.client.ts`.
 

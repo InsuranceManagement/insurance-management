@@ -58,6 +58,8 @@ describe('NotificationRuleService', () => {
   const repository = {
     listActive: jest.fn(),
     listClients: jest.fn(),
+    listDelivered: jest.fn(),
+    markDelivered: jest.fn(),
   }
   const notificationsClient = { sendTemplateEmail: jest.fn() }
   const service = new NotificationRuleService(
@@ -69,6 +71,8 @@ describe('NotificationRuleService', () => {
   beforeEach(() => {
     jest.resetAllMocks()
     repository.listClients.mockResolvedValue([client])
+    repository.listDelivered.mockResolvedValue([])
+    repository.markDelivered.mockResolvedValue(undefined)
     notificationsClient.sendTemplateEmail.mockResolvedValue(undefined)
   })
 
@@ -80,6 +84,20 @@ describe('NotificationRuleService', () => {
     expect(notificationsClient.sendTemplateEmail).toHaveBeenCalledWith(
       expect.objectContaining({ recipientEmail: client.email, templateId: 'template-1' }),
     )
+  })
+
+  it('skips recipients already enqueued on a previous attempt', async () => {
+    repository.listActive.mockResolvedValue([christmasRule])
+    repository.listDelivered.mockResolvedValue([{ ruleId: 'rule-1', clientId: client.id }])
+    await service.executeDailyRules(new Date('2030-12-25T12:00:00.000Z'))
+    expect(notificationsClient.sendTemplateEmail).not.toHaveBeenCalled()
+  })
+
+  it('leaves failed recipients eligible for retry', async () => {
+    repository.listActive.mockResolvedValue([christmasRule])
+    notificationsClient.sendTemplateEmail.mockRejectedValue(new Error('broker unavailable'))
+    await expect(service.executeDailyRules(new Date('2030-12-25T12:00:00.000Z'))).rejects.toThrow()
+    expect(repository.markDelivered).not.toHaveBeenCalled()
   })
 
   it('matches client birthday against the day and month of today', async () => {

@@ -26,6 +26,61 @@ type NotificationRuleInput = {
 export class NotificationRuleRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async claimDailyRun(date: string, owner: string, now: Date, leaseUntil: Date): Promise<boolean> {
+    await this.prisma.notificationRuleDailyRun.createMany({
+      data: [{ date }],
+      skipDuplicates: true,
+    })
+    const result = await this.prisma.notificationRuleDailyRun.updateMany({
+      where: {
+        date,
+        completedAt: null,
+        AND: [
+          { OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }] },
+          { OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }] },
+        ],
+      },
+      data: { leaseOwner: owner, leaseUntil, nextAttemptAt: null },
+    })
+    return result.count === 1
+  }
+
+  async renewDailyRun(date: string, owner: string, now: Date, leaseUntil: Date): Promise<boolean> {
+    const result = await this.prisma.notificationRuleDailyRun.updateMany({
+      where: { date, leaseOwner: owner, completedAt: null, leaseUntil: { gt: now } },
+      data: { leaseUntil },
+    })
+    return result.count === 1
+  }
+
+  async completeDailyRun(date: string, owner: string): Promise<void> {
+    await this.prisma.notificationRuleDailyRun.updateMany({
+      where: { date, leaseOwner: owner, completedAt: null },
+      data: { completedAt: new Date(), leaseOwner: null, leaseUntil: null },
+    })
+  }
+
+  async releaseDailyRun(date: string, owner: string, nextAttemptAt: Date): Promise<void> {
+    await this.prisma.notificationRuleDailyRun.updateMany({
+      where: { date, leaseOwner: owner, completedAt: null },
+      data: { leaseOwner: null, leaseUntil: null, nextAttemptAt },
+    })
+  }
+
+  listDelivered(date: string) {
+    return this.prisma.notificationRuleDailyDelivery.findMany({
+      where: { date },
+      select: { ruleId: true, clientId: true },
+    })
+  }
+
+  async markDelivered(date: string, ruleId: string, clientId: string): Promise<void> {
+    await this.prisma.notificationRuleDailyDelivery.createMany({
+      data: [{ date, ruleId, clientId }],
+      skipDuplicates: true,
+    })
+  }
+
   async create(input: NotificationRuleInput): Promise<NotificationRule> {
     const rule = await this.prisma.notificationRule.create({
       data: {

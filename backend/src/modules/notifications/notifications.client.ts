@@ -22,11 +22,13 @@ type SendEmailInput = {
   emailBody: string
   sensitive?: boolean
   expiresAt?: Date
+  ruleLogId?: string
 }
 type SendTemplateEmailInput = {
   recipientEmail: string
   templateId: string
   templateVariables: NotificationTemplateVariables
+  ruleLogId?: string
 }
 
 @Injectable()
@@ -102,6 +104,7 @@ export class NotificationsClient {
       recipientEmail: input.recipientEmail,
       subject: render(template.subject),
       emailBody: render(template.body, true),
+      ruleLogId: input.ruleLogId,
     })
   }
 
@@ -109,11 +112,15 @@ export class NotificationsClient {
     if (!environment.RESEND_API_KEY || !environment.RESEND_FROM) {
       throw new ServiceUnavailableException('Envio de e-mail não está configurado.')
     }
-    const log = await this.repository.createLog({
+    const logData = {
       recipient: input.recipientEmail,
       sentBy: environment.RESEND_FROM,
       body: input.sensitive ? '[Conteúdo sensível omitido]' : input.emailBody,
-    })
+    }
+    const log = input.ruleLogId
+      ? await this.repository.prepareRuleLog(input.ruleLogId, logData)
+      : await this.repository.createLog(logData)
+    if (log.notificationStatusId === 'Sent') return
     try {
       await this.queue.publish({
         logId: log.id,

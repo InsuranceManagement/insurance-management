@@ -185,3 +185,20 @@ model NotificationLog {
 
   @@index([timestamp])
 }
+
+model NotificationRuleDailyRun {
+  date          String   @id
+  completedAt   DateTime?
+  leaseOwner    String?
+  leaseUntil    DateTime?
+  nextAttemptAt DateTime?
+}
+
+model NotificationRuleDailyDelivery {
+  date      String
+  ruleId    String
+  clientId  String
+  createdAt DateTime @default(now())
+
+  @@id([date, ruleId, clientId])
+}
