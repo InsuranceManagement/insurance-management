@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, Trash2Icon } from "lucide-react"
 import { useEffect } from "react"
-import { Controller, useFieldArray, useForm } from "react-hook-form"
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 
 import {
@@ -41,6 +41,15 @@ const ruleFormSchema = z.object({
       isRecurring: z.boolean(),
     }),
   ).min(1, "Inclua pelo menos uma condição."),
+}).superRefine((values, context) => {
+  values.conditions.forEach((condition, index) => {
+    if (condition.value === "context.today" && condition.field !== "context.today") return
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(condition.value)
+    const date = match ? new Date(`${condition.value}T00:00:00.000Z`) : null
+    if (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== condition.value) {
+      context.addIssue({ code: "custom", path: ["conditions", index, "value"], message: "Selecione uma data válida." })
+    }
+  })
 })
 
 type RuleFormValues = {
@@ -125,6 +134,7 @@ export function NotificationRuleForm({
     },
   })
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "conditions" })
+  const conditions = useWatch({ control: form.control, name: "conditions" })
 
   useEffect(() => {
     form.reset({
@@ -179,15 +189,27 @@ export function NotificationRuleForm({
           </Box>
           {fields.map((item, index) => (
             <Box key={item.id} className="min-w-0 grid grid-cols-1 gap-2 rounded-md border p-3 sm:grid-cols-2">
-              <Controller control={form.control} name={`conditions.${index}.field`} render={({ field }) => <Select value={field.value} onValueChange={field.onChange}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{notificationRuleFields.map((ruleField) => <SelectItem key={ruleField} value={ruleField}>{notificationRuleFieldLabels[ruleField]}</SelectItem>)}</SelectContent></Select>} />
+              <Controller control={form.control} name={`conditions.${index}.field`} render={({ field }) => <Select value={field.value} onValueChange={(value) => { field.onChange(value); if (value === "context.today" && form.getValues(`conditions.${index}.value`) === "context.today") form.setValue(`conditions.${index}.value`, "", { shouldValidate: true }) }}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{notificationRuleFields.map((ruleField) => <SelectItem key={ruleField} value={ruleField}>{notificationRuleFieldLabels[ruleField]}</SelectItem>)}</SelectContent></Select>} />
               <Controller control={form.control} name={`conditions.${index}.operator`} render={({ field }) => <Select value={field.value} onValueChange={field.onChange}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{notificationRuleOperators.map((operator) => <SelectItem key={operator} value={operator}>{notificationRuleOperatorLabels[operator]}</SelectItem>)}</SelectContent></Select>} />
               <Controller control={form.control} name={`conditions.${index}.isRecurring`} render={({ field }) => (
                 <Box className="items-center gap-2">
                   <Input type="checkbox" checked={field.value} onChange={(event) => field.onChange(event.target.checked)} className="size-4" />
-                  <Typography variant="small">Recorrente</Typography>
+                  <Typography variant="small">Recorrência anual</Typography>
                 </Box>
               )} />
-              <Box className="items-center gap-2"><Input {...form.register(`conditions.${index}.value`)} placeholder="AAAA-MM-DD ou data atual (context.today)" /><Button type="button" size="icon-sm" variant="ghost" aria-label="Remover condição" onClick={() => remove(index)} disabled={fields.length === 1}><Trash2Icon /></Button></Box>
+              <Box className="min-w-0 flex-col gap-2">
+                {conditions?.[index]?.field !== "context.today" && (
+                  <label className="flex items-center gap-2 text-sm">
+                    <Input type="checkbox" className="size-4" checked={conditions?.[index]?.value === "context.today"} onChange={(event) => form.setValue(`conditions.${index}.value`, event.target.checked ? "context.today" : "", { shouldDirty: true, shouldValidate: true })} />
+                    Usar data atual
+                  </label>
+                )}
+                <Box className="items-center gap-2">
+                  {conditions?.[index]?.value !== "context.today" && <Input type="date" aria-label={`Data da condição ${index + 1}`} aria-invalid={!!form.formState.errors.conditions?.[index]?.value} {...form.register(`conditions.${index}.value`)} />}
+                  <Button type="button" size="icon-sm" variant="ghost" aria-label="Remover condição" onClick={() => remove(index)} disabled={fields.length === 1}><Trash2Icon /></Button>
+                </Box>
+                {form.formState.errors.conditions?.[index]?.value?.message && <Typography variant="small" className="text-destructive">{form.formState.errors.conditions[index].value.message}</Typography>}
+              </Box>
             </Box>
           ))}
         </Box>
